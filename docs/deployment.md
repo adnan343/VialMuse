@@ -20,6 +20,12 @@ Set `HSTS_HOST=store.adnanhossain.me` to serve a six-month HSTS header for HTTPS
 
 After a release, check `/health`, the public catalog, HTTP-to-HTTPS redirect and the browser checkout path on a separate test database. Use the base Compose file plus `infra/docker-compose.mailpit.yml` for the isolated mail test. The live database retains historic orders and stock movements.
 
+## Google sign-in for customers
+
+In [Google Auth Platform](https://console.cloud.google.com/auth/clients), configure the VialMuse consent screen and create a **Web application** OAuth client. Set the authorized redirect URI to `https://store.adnanhossain.me/api/v1/auth/google/callback`. For local browser testing, use a separate client with the same path on the local `PUBLIC_ORIGIN`. For public sign-in, set the audience to External and publish the app. Complete any domain and consent checks Google requires for the project.
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the owner-only `.env`, then deploy using the command above. The sign-in button appears only when both values are configured. The flow requests the Google account identifier and email. It stores the account identifier locally and uses VialMuse's existing customer session. First-time sign-in requires a verified Gmail or Google Workspace email. For older customer accounts with an unverified email, complete password recovery using the current password or saved recovery code before linking.
+
 ## Administrator
 
 Open `/admin` directly. Add the `ADMIN_TOTP_SECRET` value from the private environment file as a time-based setup key in an authenticator app. Sign in with the configured email, password and current six-digit code. Password-only customer sign-in is separate.

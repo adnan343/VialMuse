@@ -58,7 +58,7 @@ public sealed class EmailAccountAccess(
             body;
         if (
             (registering && account == null)
-            || (!registering && account is { Role: "Customer", Enabled: true })
+            || (!registering && account is { Role: "Customer", Enabled: true, Hash.Length: > 0 })
         )
         {
             var minutes = registering ? 60 : 20;
@@ -88,7 +88,7 @@ public sealed class EmailAccountAccess(
             subject = "Your customer account request";
             body = registering
                 ? $"This address is already registered. Sign in at {origin}/account or choose Forgot password."
-                : $"This address has no customer account eligible for a password reset. Visit {origin}/account to sign in or create an account.";
+                : $"This address has no customer password to reset. Visit {origin}/account to sign in or create an account.";
         }
         await mail.Send(email, subject, body, ct);
         return Results.NoContent();
@@ -157,7 +157,7 @@ public sealed class EmailAccountAccess(
             )
             .SingleOrDefaultAsync();
         if (
-            a is not { Role: "Customer", Enabled: true }
+            a is not { Role: "Customer", Enabled: true, Hash.Length: > 0 }
             || a.Email != ticket.Email
             || a.SessionVersion != ticket.Version
         )

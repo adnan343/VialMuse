@@ -15,10 +15,14 @@ export const profileFields = [
   ["postcode", "Postal code"],
 ] as const;
 
-export function accountDestination() {
-  const target = new URLSearchParams(location.search).get("next");
+export function approvedAccountDestination(target: string | null) {
   return target === "/checkout" ||
     target?.match(/^\/orders\/(?:VM|FS)-[A-F0-9]{20}$/)
     ? target
     : "/account";
+}
+export function accountDestination() {
+  return approvedAccountDestination(
+    new URLSearchParams(location.search).get("next"),
+  );
 }

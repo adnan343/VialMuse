@@ -1021,6 +1021,32 @@ p.detail-art {
 .order-search .panel p {
   color: var(--muted);
 }
+.account-access .account-google-error {
+  color: var(--error);
+}
+.account-google {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.account-google a {
+  display: inline-block;
+  border-radius: var(--radius);
+}
+.account-google span {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.account-google span::before,
+.account-google span::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
 .account-actions {
   display: flex;
   flex-wrap: wrap;

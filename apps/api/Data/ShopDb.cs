@@ -77,6 +77,7 @@ public sealed class ShopDb(DbContextOptions<ShopDb> options) : DbContext(options
             .WithMany()
             .HasForeignKey(l => new { l.PerfumeId, l.SizeMl });
         b.Entity<Account>().HasIndex(x => x.Email).IsUnique();
+        b.Entity<Account>().HasIndex(x => x.GoogleSubject).IsUnique();
         b.Entity<Movement>().HasIndex(x => x.Key).IsUnique();
         b.Entity<Movement>().HasOne<Perfume>().WithMany().HasForeignKey(x => x.PerfumeId);
         b.Entity<Movement>().HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId);
@@ -243,6 +244,7 @@ public class Account
     public string? AdminTotpKey { get; set; }
     public long? AdminTotpStep { get; set; }
     public string? RecoveryHash { get; set; }
+    public string? GoogleSubject { get; set; }
     public string DisplayName { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Street { get; set; } = "";

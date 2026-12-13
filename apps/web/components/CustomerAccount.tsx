@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { api, message, money } from "@/lib/shop";
@@ -19,7 +20,13 @@ type HistoryRow = {
   total: number;
   tracking: string;
 };
-export function CustomerAccount() {
+export function CustomerAccount({
+  googleUrl,
+  googleError,
+}: {
+  googleUrl: string | null;
+  googleError: string;
+}) {
   const cart = useCart(),
     [mode, select] = useState<Mode>("signin"),
     [notice, setNotice] = useState(""),
@@ -112,6 +119,26 @@ export function CustomerAccount() {
             ? "We’ll email you a verification link. Open it to choose your password."
             : "Save your bag and track orders from any device."}
       </p>
+      {mode === "signin" && googleError && (
+        <p role="alert" className="error account-google-error">
+          {googleError}
+        </p>
+      )}
+      {mode === "signin" && googleUrl && (
+        <div className="account-google">
+          {/* The provider redirect needs a full browser navigation. */}
+          <a href={googleUrl}>
+            <Image
+              src="/google-signin.png"
+              width={198}
+              height={44}
+              alt="Sign in with Google"
+              unoptimized
+            />
+          </a>
+          <span>or sign in with email</span>
+        </div>
+      )}
       <form key={mode} className="form" onSubmit={submit}>
         <label>
           Email

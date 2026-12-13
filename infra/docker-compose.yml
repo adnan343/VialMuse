@@ -51,6 +51,8 @@ services:
       ConnectionStrings__Shop: "Host=db;Database=fragsplit;Username=vialmuse_api;Password=${SHOP_RUNTIME_PASSWORD}"
       MIGRATE_ON_STARTUP: "false"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       INGRESS_SECRET: ${INGRESS_SECRET:?set INGRESS_SECRET}
       CATALOG_ORIGIN_SECRET: ${CATALOG_ORIGIN_SECRET:-}
       COD_HOLD_MINUTES: ${COD_HOLD_MINUTES:-1440}

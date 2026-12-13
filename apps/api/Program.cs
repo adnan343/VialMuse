@@ -23,7 +23,7 @@ builder.Services.AddDbContext<ShopDb>(o =>
 var protection = builder.Services.AddDataProtection().SetApplicationName("FragSplit");
 if (config["KEY_DIRECTORY"] is string keyDir)
     protection.PersistKeysToFileSystem(new DirectoryInfo(keyDir));
-builder
+var authentication = builder
     .Services.AddAuthentication("session")
     .AddCookie("session", o =>
     {
@@ -47,6 +47,7 @@ builder
             return Task.CompletedTask;
         };
     });
+var google = GoogleAccountAccess.Configure(authentication, config);
 builder.Services.AddAuthorization(o =>
 {
     o.AddPolicy("admin", p => p.RequireRole("Admin").RequireClaim("amr", "mfa"));
@@ -89,6 +90,7 @@ builder.Services.AddRateLimiter(o =>
         var (name, max) in new[]
         {
             ("login", 10),
+            ("google-login", 20),
             ("admin-login", 6),
             ("registration", 10),
             ("recovery", 8),
@@ -179,6 +181,8 @@ app.Use(
     }
 );
 app.UseRateLimiter();
+if (google != null)
+    GoogleAccountAccess.UsePublicOrigin(app, google);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapOpenApi();
@@ -205,6 +209,7 @@ api.MapPost("/auth/login", async (Login input, ShopDb db, HttpContext ctx) =>
         );
         if (
             user == null
+            || string.IsNullOrEmpty(user.Hash)
             || string.IsNullOrEmpty(input.Password)
             || new PasswordHasher<Account>().VerifyHashedPassword(user, user.Hash, input.Password)
                 == PasswordVerificationResult.Failed
@@ -223,6 +228,7 @@ api.MapPost("/auth/logout", async (HttpContext ctx) =>
 var admin = api.MapGroup("/admin").RequireAuthorization("admin");
 admin.MapGet("/me", (HttpContext ctx) => new { email = ctx.User.Identity!.Name });
 CustomerAccounts.Map(api);
+GoogleAccountAccess.Map(api, google != null);
 Catalog.Map(api, admin);
 Media.Map(api, admin);
 Checkout.Map(api, admin);
