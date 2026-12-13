@@ -19,7 +19,7 @@ The homepage hero uses a panoramic adaptation of the travel atomizer illustratio
 
 The editorial still life and all five illustrations were generated specifically for this repository using built-in ImageGen. The local WebP exports strip source metadata. Each catalog export includes the disclosure directly in the image.
 
-The bergamot image was generated as a standalone panoramic background with open shadow on the left for live text, an illuminated citrus half on the right and a glass prism on warm stone. A crop of the same artwork supplies the favicon.
+The bergamot image was generated as a standalone panoramic background with open shadow on the left for live text, an illuminated citrus half on the right and a glass prism on warm stone. The favicon uses the tulip from the VialMuse wordmark with heavier strokes for small sizes.
 
 The atomizer illustration prompt requested a 3:2 gouache and cut-paper still life of two unmarked travel atomizers with bronze caps and amber liquid, on pale travertine beside a bergamot twig. It specified directional afternoon light, rendered glass reflections, warm cream, amber, ochre and olive, with no lettering, logos, manufacturer packaging or photographic substitution.
 
