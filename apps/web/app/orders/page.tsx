@@ -10,10 +10,12 @@ export default function Lookup() {
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState("");
   return (
-    <main id="main" className="wrap narrow section">
+    <main id="main" className="wrap narrow section order-search">
       <h1>Find your order</h1>
       <p>
-        <Link href="/account">View my account orders</Link>
+        <Link href="/account" className="inline-link">
+          View my account orders
+        </Link>
       </p>
       <form
         className="panel form"
@@ -54,7 +56,7 @@ export default function Lookup() {
           Email
           <input name="email" type="email" autoComplete="email" required />
         </label>
-        <button disabled={busy}>
+        <button className="primary" disabled={busy}>
           {busy ? "Sending…" : "Email me a receipt link"}
         </button>
         {sent && (

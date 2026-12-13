@@ -4,7 +4,7 @@ export const metadata = { title: "Your bag", robots: { index: false } };
 export default async function Cart() {
   const { zones } = await api<Settings>("/settings");
   return (
-    <main id="main" className="wrap narrow section">
+    <main id="main" className="wrap narrow section bag-page">
       <h1>Your bag</h1>
       <BagPage rates={zones.map((z) => z.charge)} />
     </main>

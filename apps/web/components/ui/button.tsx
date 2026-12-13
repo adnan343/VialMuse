@@ -2,7 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva } from "class-variance-authority";
 import type { ComponentProps } from "react";
 const styles = cva("button", {
-  variants: { variant: { primary: "primary", outline: "outline" } },
+  variants: { variant: { primary: "primary", outline: null } },
   defaultVariants: { variant: "primary" },
 });
 export function Button({

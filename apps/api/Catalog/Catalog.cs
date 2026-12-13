@@ -38,6 +38,21 @@ public static class Catalog
             db.Perfumes.Where(p => p.Active).Select(p => p.Brand).Distinct().Order().ToListAsync()
         );
         api.MapGet("/perfumes", Search).RequireRateLimiting("browse");
+        api.MapGet("/perfumes/{id:int}/availability", async (int id, ShopDb db) =>
+                await db
+                    .Perfumes.AsNoTracking()
+                    .Where(p => p.Id == id && p.Active)
+                    .Select(p => new
+                    {
+                        availableMl = p.OnHandMl - p.ReservedMl,
+                        sizes = p.Variants.Where(v => v.Enabled).Select(v => v.SizeMl),
+                    })
+                    .SingleOrDefaultAsync()
+                    is { } availability
+                    ? Results.Ok(availability)
+                    : Results.NotFound()
+            )
+            .RequireRateLimiting("browse");
         api.MapGet("/perfumes/{slug}", async (string slug, ShopDb db) =>
             await db
                 .Perfumes.AsNoTracking()

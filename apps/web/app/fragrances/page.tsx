@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { api, Paged } from "@/lib/shop";
+import { api, categories, Paged } from "@/lib/shop";
+import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Filter } from "@/components/Filter";
 export const metadata = { title: "Shop fragrances" };
@@ -21,32 +22,73 @@ export default async function Catalog({
   ]);
   const pageLink = (n: number) =>
     "/fragrances?" + new URLSearchParams({ ...values, page: String(n) });
+  const title = categories.includes(values.category)
+    ? values.category
+    : values.featured === "true"
+      ? "Featured fragrances"
+      : values.soldOnly === "true"
+        ? "Best sellers"
+        : values.sort === "newest"
+          ? "New arrivals"
+          : "Shop fragrances";
+  const filtered = Object.keys(values).some(
+    (key) => !["focus", "page"].includes(key),
+  );
   return (
     <main id="main" className="wrap section catalogue">
       <div className="catalogue-heading">
-        <h1>{values.category || "Shop fragrances"}</h1>
+        <h1>{title}</h1>
         <p className="catalogue-count" role="status">
           {data.total} {data.total === 1 ? "fragrance" : "fragrances"}
         </p>
       </div>
       <Filter values={values} brands={brands} />
-      <div className="grid">
+      {filtered && data.items.length > 0 && (
+        <Link href="/fragrances" className="clear-filters inline-link">
+          Clear filters
+        </Link>
+      )}
+      <div className="product-grid">
         {data.items.map((p) => (
-          <Card p={p} key={p.id} />
+          <Card p={p} key={p.id} spotlight={data.total === 1} />
         ))}
       </div>
       {!data.items.length && (
-        <p>
-          No fragrances match this selection.{" "}
-          <Link href="/fragrances">Clear filters</Link>
-        </p>
+        <div className="empty-state">
+          <SearchX size={34} strokeWidth={1.3} aria-hidden />
+          <h2>
+            {filtered
+              ? "No fragrances match this selection."
+              : "No fragrances available yet."}
+          </h2>
+          {filtered ? (
+            <Link className="button" href="/fragrances">
+              Clear filters
+            </Link>
+          ) : (
+            <Link className="button" href="/guide">
+              Read the decant guide
+            </Link>
+          )}
+        </div>
       )}
-      <nav className="pager">
-        {data.page > 1 && <Link href={pageLink(data.page - 1)}>Previous</Link>}
-        {data.page * data.pageSize < data.total && (
-          <Link href={pageLink(data.page + 1)}>Next page</Link>
-        )}
-      </nav>
+      {data.total > data.pageSize && (
+        <nav className="pager" aria-label="Fragrance pages">
+          {data.page > 1 && (
+            <Link href={pageLink(data.page - 1)}>
+              <ArrowLeft size={16} aria-hidden /> Previous
+            </Link>
+          )}
+          <span>
+            Page {data.page} of {Math.ceil(data.total / data.pageSize)}
+          </span>
+          {data.page * data.pageSize < data.total && (
+            <Link href={pageLink(data.page + 1)}>
+              Next page <ArrowRight size={16} aria-hidden />
+            </Link>
+          )}
+        </nav>
+      )}
     </main>
   );
 }

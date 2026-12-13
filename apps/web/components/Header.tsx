@@ -1,31 +1,54 @@
 "use client";
 import Link from "next/link";
-import { Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
-import { useState } from "react";
-import { ThemePicker } from "./ThemePicker";
-import type { Theme } from "@/lib/theme";
+import { usePathname } from "next/navigation";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Menu,
+  Search,
+  ShoppingBag,
+  UserRound,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { categories, collectionUrl } from "@/lib/shop";
 import { useCart } from "./Cart";
+import { Wordmark } from "./Wordmark";
 
-const navigation = [
-  { href: "/fragrances", label: "Shop fragrances" },
-  { href: "/#collections", label: "Collections" },
-  { href: "/guide", label: "Decant guide" },
-];
-
-export function Header({
-  name,
-  logo,
-  theme,
-}: {
-  name: string;
-  logo: string;
-  theme: Theme;
-}) {
-  const [open, setOpen] = useState(false);
+export function Header({ name, logo }: { name: string; logo: string }) {
   const cart = useCart();
-  const links = navigation.map(({ href, label }) => (
-    <Link key={href} href={href} onClick={() => setOpen(false)}>
-      {label}
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const collectionMenu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    function dismiss(event: Event) {
+      if (
+        event.target instanceof Node &&
+        !collectionMenu.current?.contains(event.target)
+      )
+        setExpanded(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [expanded]);
+
+  function closeMenus() {
+    setExpanded(false);
+    menu.current?.close();
+  }
+
+  const collections = categories.map((category) => (
+    <Link key={category} href={collectionUrl(category)} onClick={closeMenus}>
+      {category} <ArrowUpRight size={16} aria-hidden />
     </Link>
   ));
   const search = (
@@ -33,83 +56,126 @@ export function Header({
       className="icon"
       href="/fragrances?focus=search"
       aria-label="Search fragrances"
-      onClick={() => setOpen(false)}
     >
-      <Search size={19} aria-hidden />
+      <Search size={21} aria-hidden />
     </Link>
   );
-  return (
-    <header
-      onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
-          setOpen(false);
-          event.currentTarget
-            .querySelector<HTMLButtonElement>(
-              "[aria-controls='mobile-navigation']",
-            )
-            ?.focus();
-        }
-      }}
+  const shop = (
+    <Link href="/fragrances" onClick={closeMenus}>
+      Shop fragrances
+    </Link>
+  );
+  const arrivals = (
+    <Link href="/fragrances?sort=newest" onClick={closeMenus}>
+      New arrivals
+    </Link>
+  );
+  const guide = (
+    <Link
+      href="/guide"
+      aria-current={path === "/guide" ? "page" : undefined}
+      onClick={closeMenus}
     >
+      Decant guide
+    </Link>
+  );
+
+  return (
+    <header>
       <div className="wrap nav">
-        <nav aria-label="Main">{links}</nav>
         <div className="mobile-tools">
           <button
             className="icon"
             aria-label="Toggle navigation"
             aria-expanded={open}
             aria-controls="mobile-navigation"
-            onClick={() => setOpen(!open)}
+            onClick={() => {
+              menu.current?.showModal();
+              setOpen(true);
+            }}
           >
-            {open ? (
-              <X size={21} aria-hidden />
-            ) : (
-              <Menu size={21} aria-hidden />
-            )}
+            <Menu size={22} aria-hidden />
           </button>
           {search}
         </div>
-        <Link href="/" className="wordmark" onClick={() => setOpen(false)}>
-          {logo && (
-            <span
-              className="logo-image"
-              style={{ backgroundImage: "url(" + JSON.stringify(logo) + ")" }}
-            />
-          )}
-          {name}
-        </Link>
+        <Wordmark name={name} logo={logo} />
+        <nav aria-label="Main">
+          {shop}
+          <div
+            className="collection-menu"
+            ref={collectionMenu}
+            onKeyDown={(event) => {
+              if (expanded && event.key === "Escape") {
+                setExpanded(false);
+                trigger.current?.focus();
+              }
+            }}
+          >
+            <button
+              ref={trigger}
+              className="plain"
+              aria-expanded={expanded}
+              aria-controls="collections-menu"
+              onClick={() => setExpanded(!expanded)}
+            >
+              Collections <ChevronDown size={15} aria-hidden />
+            </button>
+            <div id="collections-menu" hidden={!expanded}>
+              {collections}
+            </div>
+          </div>
+          {arrivals}
+          {guide}
+        </nav>
         <div className="actions">
           <span className="desktop-search">{search}</span>
-          <ThemePicker initialTheme={theme} />
           <Link
             href="/account"
             className="icon"
             aria-label="My account"
             title="My account"
-            onClick={() => setOpen(false)}
           >
-            <UserRound size={19} aria-hidden />
+            <UserRound size={21} aria-hidden />
           </Link>
           <button
             className="bag"
             aria-label={`Bag (${cart.count})`}
-            onClick={() => {
-              setOpen(false);
-              cart.show();
-            }}
+            onClick={cart.show}
           >
-            <ShoppingBag size={19} aria-hidden /> <span>{cart.count}</span>
+            <ShoppingBag size={21} aria-hidden />
+            <span>Bag ({cart.count})</span>
+            {cart.count > 0 && <sup aria-hidden>{cart.count}</sup>}
           </button>
         </div>
       </div>
-      <nav
+      <dialog
+        className="drawer mobile-menu"
         id="mobile-navigation"
-        aria-label="Mobile"
-        className="mobile-menu"
-        hidden={!open}
+        aria-label="Navigation"
+        ref={menu}
+        onClose={() => setOpen(false)}
       >
-        {links}
-      </nav>
+        <div className="section-head">
+          <span className="eyebrow">Menu</span>
+          <button
+            className="icon"
+            aria-label="Close navigation"
+            onClick={closeMenus}
+          >
+            <X aria-hidden />
+          </button>
+        </div>
+        <nav aria-label="Mobile">
+          {shop}
+          {arrivals}
+          {guide}
+          <span className="eyebrow">Collections</span>
+          {collections}
+          <Link href="/orders" onClick={closeMenus}>
+            Find an order
+          </Link>
+        </nav>
+      </dialog>
     </header>
   );
 }

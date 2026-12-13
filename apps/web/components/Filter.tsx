@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { categories } from "@/lib/shop";
 export function Filter({
   values,
@@ -16,6 +16,10 @@ export function Filter({
     requested = useRef(new Set<string>()),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const serverQuery = new URLSearchParams(values).toString();
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (values.focus === "search") search.current?.focus();
+  }, [values.focus]);
   useEffect(() => {
     if (
       requested.current.delete(serverQuery) ||
@@ -62,7 +66,7 @@ export function Filter({
   }
   const selects = [
     { key: "category", label: "All collections", options: categories },
-    { key: "brand", label: "All houses", options: brands },
+    { key: "brand", label: "All brands", options: brands },
     {
       key: "sort",
       label: "Newest",
@@ -71,27 +75,29 @@ export function Filter({
   ];
   const labels: Record<string, string> = {
     name: "Name A–Z",
-    "price-asc": "Price · low to high",
-    "price-desc": "Price · high to low",
+    "price-asc": "Lowest price",
+    "price-desc": "Highest price",
     best: "Best selling",
   };
   return (
     <div className="filters">
       <label className="search">
-        <Search size={19} />
+        <Search size={19} aria-hidden />
         <input
+          ref={search}
+          name="search"
           aria-label="Search by fragrance, brand or note"
-          autoFocus={values.focus === "search"}
-          placeholder="Search by fragrance, brand or note"
+          placeholder="Fragrance, brand or note…"
           value={draft.search || ""}
           onChange={(e) => apply("search", e.target.value, true)}
         />
       </label>
       {selects.map(({ key, label, options }) => (
-        <label key={key}>
+        <label key={key} className="filter-select">
           <span className="sr-only">{key}</span>
           <select
-            value={draft[key] || ""}
+            name={key}
+            value={draft[key] === "newest" ? "" : draft[key] || ""}
             onChange={(e) => apply(key, e.target.value)}
           >
             <option value="">{label}</option>
@@ -101,9 +107,10 @@ export function Filter({
               </option>
             ))}
           </select>
+          <ChevronDown size={16} aria-hidden />
         </label>
       ))}
-      <label>
+      <label className="stock-filter">
         <input
           type="checkbox"
           checked={draft.available === "true"}

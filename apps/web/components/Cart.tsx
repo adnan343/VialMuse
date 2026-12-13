@@ -4,11 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 import Link from "next/link";
-import { api, message, money } from "@/lib/shop";
+import { ArrowRight, ShoppingBag, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { api, ApiError, message, money } from "@/lib/shop";
 export type CartLine = {
   perfumeId: number;
   sizeMl: number;
@@ -27,7 +30,8 @@ type CartValue = {
   session: Session;
   version: string | null;
   add: (line: CartLine) => void;
-  set: (id: number, size: number, n: number) => void;
+  set: (id: number, size: number, n: number) => Promise<string | undefined>;
+  pendingEdit: () => Promise<boolean> | null;
   clear: () => void;
   show: () => void;
   refresh: () => Promise<void>;
@@ -68,6 +72,27 @@ function items(lines: CartLine[]) {
     quantity,
   }));
 }
+export function bagVolume(lines: CartLine[], perfumeId: number) {
+  return lines
+    .filter((line) => line.perfumeId === perfumeId)
+    .reduce((total, line) => total + line.sizeMl * line.quantity, 0);
+}
+
+async function stockProblem(line: CartLine, lines: CartLine[]) {
+  try {
+    const stock = await api<{ availableMl: number; sizes: number[] }>(
+      `/perfumes/${line.perfumeId}/availability`,
+    );
+    if (!stock.sizes.includes(line.sizeMl))
+      return `${line.name} is no longer available in ${line.sizeMl} ml.`;
+    if (bagVolume(lines, line.perfumeId) > stock.availableMl)
+      return `There is not enough stock for this quantity of ${line.name}. Choose a smaller quantity.`;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404)
+      return `${line.name} is no longer available.`;
+    throw error;
+  }
+}
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [bag, setBag] = useState<BagState>({
       session: guest,
@@ -78,7 +103,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [error, fail] = useState("");
   const drawer = useRef<HTMLDialogElement>(null),
     current = useRef(bag),
-    queue = useRef(Promise.resolve());
+    queue = useRef(Promise.resolve()),
+    pendingEdit = useRef<Promise<boolean> | null>(null);
   const publish = useCallback((value: BagState) => {
     current.current = value;
     setBag(value);
@@ -143,10 +169,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("storage", focus);
     };
   }, [refresh]);
-  function change(transform: (lines: CartLine[]) => CartLine[], open = false) {
-    void run(async () => {
+  async function change(
+    perfumeId: number,
+    sizeMl: number,
+    transform: (lines: CartLine[]) => CartLine[],
+    open = false,
+  ) {
+    let unavailable: string | undefined;
+    let saved = false;
+    const matches = (line: CartLine) =>
+      line.perfumeId === perfumeId && line.sizeMl === sizeMl;
+    await run(async () => {
       const { session, version, lines } = current.current;
       const next = transform(lines);
+      const updated = next.find(matches);
+      if (updated && updated.quantity > (lines.find(matches)?.quantity ?? 0)) {
+        unavailable = await stockProblem(updated, next);
+        if (unavailable) return;
+      }
       if (session.id === null) {
         localStorage.setItem(guestKey, JSON.stringify(next));
         publish({ session, version: null, lines: next });
@@ -161,25 +201,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
         publish({ session, version: remote.cartVersion, lines: remote.lines });
       }
+      saved = true;
       if (open && !drawer.current?.open) drawer.current?.showModal();
     });
+    return { saved, unavailable };
   }
   function add(line: CartLine) {
-    change((lines) => {
-      const existing = lines.find(
-        (l) => l.perfumeId === line.perfumeId && l.sizeMl === line.sizeMl,
-      );
-      return existing
-        ? lines.map((l) =>
-            l === existing
-              ? { ...line, quantity: Math.min(99, l.quantity + line.quantity) }
-              : l,
-          )
-        : [...lines, line];
-    }, true);
+    void change(
+      line.perfumeId,
+      line.sizeMl,
+      (lines) => {
+        const existing = lines.find(
+          (l) => l.perfumeId === line.perfumeId && l.sizeMl === line.sizeMl,
+        );
+        return existing
+          ? lines.map((l) =>
+              l === existing
+                ? {
+                    ...line,
+                    quantity: Math.min(99, l.quantity + line.quantity),
+                  }
+                : l,
+            )
+          : [...lines, line];
+      },
+      true,
+    ).then(({ unavailable }) => {
+      if (unavailable) fail(unavailable);
+    });
   }
   function set(id: number, size: number, n: number) {
-    change((lines) =>
+    const edit = change(id, size, (lines) =>
       lines
         .map((l) =>
           l.perfumeId === id && l.sizeMl === size
@@ -188,6 +240,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         )
         .filter((l) => l.quantity > 0),
     );
+    const pending = edit.then(({ saved }) => saved);
+    pendingEdit.current = pending;
+    void pending.then(() => {
+      if (pendingEdit.current === pending) pendingEdit.current = null;
+    });
+    return edit.then(({ unavailable }) => unavailable);
   }
   const clear = useCallback(() => {
     if (current.current.session.id === null) localStorage.removeItem(guestKey);
@@ -204,6 +262,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         version,
         add,
         set,
+        pendingEdit: () => pendingEdit.current,
         clear,
         refresh,
         show: () => drawer.current?.showModal(),
@@ -215,84 +274,162 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
-      <dialog ref={drawer} className="drawer" aria-labelledby="bag-title">
+      <dialog
+        ref={drawer}
+        className="drawer bag-drawer"
+        aria-labelledby="bag-title"
+      >
         <div className="section-head">
           <h2 id="bag-title">Your bag</h2>
-          <button onClick={() => drawer.current?.close()}>Close</button>
-        </div>
-        <CartList />
-        {lines.length > 0 && (
-          <Link
-            className="button primary"
-            href="/cart"
+          <button
+            className="icon"
+            aria-label="Close"
             onClick={() => drawer.current?.close()}
           >
+            <X aria-hidden />
+          </button>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error} <button onClick={() => void refresh()}>Refresh bag</button>
+          </p>
+        )}
+        <CartList />
+        {lines.length > 0 ? (
+          <BagLink href="/cart" onProceed={() => drawer.current?.close()}>
             Review bag
+          </BagLink>
+        ) : (
+          <Link
+            className="button primary"
+            href="/fragrances"
+            onClick={() => drawer.current?.close()}
+          >
+            Shop fragrances <ArrowRight size={18} aria-hidden />
           </Link>
         )}
       </dialog>
     </CartContext.Provider>
   );
 }
+export function BagLink({
+  href,
+  children,
+  onProceed,
+}: {
+  href: string;
+  children: React.ReactNode;
+  onProceed?: () => void;
+}) {
+  const cart = useCart();
+  const router = useRouter();
+  return (
+    <Link
+      className="button primary"
+      href={href}
+      onNavigate={(event) => {
+        const edit = cart.pendingEdit();
+        if (!edit) {
+          onProceed?.();
+          return;
+        }
+        event.preventDefault();
+        void edit.then((saved) => {
+          if (saved) {
+            onProceed?.();
+            router.push(href);
+          }
+        });
+      }}
+    >
+      {children} <ArrowRight size={18} aria-hidden />
+    </Link>
+  );
+}
 function BagQuantity({ line }: { line: CartLine }) {
   const cart = useCart();
   const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
+  const statusId = useId();
   const firstPointerFocus = useRef(false);
   return (
-    <input
-      type="text"
-      inputMode="numeric"
-      className="bag-quantity"
-      disabled={!cart.ready && draft === null}
-      value={draft ?? String(line.quantity)}
-      onPointerDown={(event) => {
-        firstPointerFocus.current =
-          document.activeElement !== event.currentTarget;
-      }}
-      onFocus={(event) => {
-        setDraft(event.currentTarget.value);
-        event.currentTarget.select();
-      }}
-      onClick={(event) => {
-        if (firstPointerFocus.current) event.currentTarget.select();
-        firstPointerFocus.current = false;
-      }}
-      onChange={(event) => {
-        const value = event.currentTarget.value;
-        if (/^\d*$/.test(value)) setDraft(value.replace(/^0+(?=\d)/, ""));
-      }}
-      onBlur={(event) => {
-        const quantity =
-          Math.min(99, Number(event.currentTarget.value)) || line.quantity;
-        setDraft(null);
-        if (quantity !== line.quantity)
-          cart.set(line.perfumeId, line.sizeMl, quantity);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
-      }}
-    />
+    <div>
+      <label>
+        Quantity{" "}
+        <input
+          type="text"
+          inputMode="numeric"
+          className="bag-quantity"
+          disabled={!cart.ready && draft === null}
+          aria-describedby={statusId}
+          value={draft ?? String(line.quantity)}
+          onPointerDown={(event) => {
+            firstPointerFocus.current =
+              document.activeElement !== event.currentTarget;
+          }}
+          onFocus={(event) => {
+            setDraft(event.currentTarget.value);
+            event.currentTarget.select();
+          }}
+          onClick={(event) => {
+            if (firstPointerFocus.current) event.currentTarget.select();
+            firstPointerFocus.current = false;
+          }}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (/^\d*$/.test(value)) {
+              setError(undefined);
+              setDraft(value.replace(/^0+(?=\d)/, ""));
+            }
+          }}
+          onBlur={(event) => {
+            const quantity =
+              Math.min(99, Number(event.currentTarget.value)) || line.quantity;
+            setDraft(null);
+            if (quantity !== line.quantity)
+              void cart
+                .set(line.perfumeId, line.sizeMl, quantity)
+                .then(setError);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+      </label>
+      <small
+        id={statusId}
+        className={error ? "bag-quantity-error error" : "sr-only"}
+        role="status"
+      >
+        {error}
+      </small>
+    </div>
   );
 }
 export function CartList() {
   const c = useCart();
   return !c.lines.length ? (
-    <p>Your bag is empty.</p>
+    <div className="empty-state">
+      <ShoppingBag size={38} strokeWidth={1.3} aria-hidden />
+      <p>Your bag is empty.</p>
+    </div>
   ) : (
     <>
-      <div className="stack">
+      <div className="bag-items">
         {c.lines.map((l) => (
-          <div className="line" key={l.perfumeId + "-" + l.sizeMl}>
+          <div className="bag-item" key={l.perfumeId + "-" + l.sizeMl}>
             <div>
               <strong>{l.name}</strong>
               <p>
-                {l.sizeMl} ml · {money(l.price)}
+                {l.sizeMl} ml · {money(l.price)} each
               </p>
             </div>
-            <label>
-              Quantity <BagQuantity line={l} />
-            </label>
-            <button onClick={() => c.set(l.perfumeId, l.sizeMl, 0)}>
+            <b>{money(l.price * l.quantity)}</b>
+            <BagQuantity line={l} />
+            <button
+              className="plain inline-link"
+              onClick={() => c.set(l.perfumeId, l.sizeMl, 0)}
+            >
               Remove
             </button>
           </div>

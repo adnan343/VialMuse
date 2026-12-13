@@ -1,5 +1,12 @@
 import { notFound } from "next/navigation";
-import { api, Product, Paged, ApiError, lowest } from "@/lib/shop";
+import {
+  api,
+  Product,
+  Paged,
+  ApiError,
+  collectionUrl,
+  lowest,
+} from "@/lib/shop";
 import { Gallery, Purchase } from "@/components/Purchase";
 import { Card } from "@/components/Card";
 import Link from "next/link";
@@ -50,13 +57,11 @@ export default async function Detail({ params }: Props) {
       : {}),
   };
   return (
-    <main id="main" className="wrap section">
+    <main id="main" className="wrap section product-page">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link href="/fragrances">Shop fragrances</Link>
         <span aria-hidden>/</span>
-        <Link href={"/fragrances?category=" + encodeURIComponent(p.category)}>
-          {p.category}
-        </Link>
+        <Link href={collectionUrl(p.category)}>{p.category}</Link>
       </nav>
       <div className="detail">
         <Gallery p={p} />
@@ -64,7 +69,7 @@ export default async function Detail({ params }: Props) {
           <p className="eyebrow">{p.brand}</p>
           <h1>{p.name}</h1>
           <p className="muted">
-            {p.category} · {p.concentration}
+            {[p.concentration, p.category].filter(Boolean).join(" · ")}
           </p>
           <p>{p.description}</p>
           <Purchase p={p} />
@@ -84,11 +89,16 @@ export default async function Detail({ params }: Props) {
         </div>
       </div>
       {related.length > 0 && (
-        <section>
+        <section className="section shelf">
           <h2>From the same collection</h2>
-          <div className="grid">
+          <div className="product-grid">
             {related.map((item) => (
-              <Card p={item} key={item.id} headingLevel={3} />
+              <Card
+                p={item}
+                key={item.id}
+                headingLevel={3}
+                lead={related.length === 3 && item === related[0]}
+              />
             ))}
           </div>
         </section>

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCart, CartList } from "./Cart";
+import { BagLink, useCart, CartList } from "./Cart";
 import { money } from "@/lib/shop";
 export function BagPage({ rates }: { rates: number[] }) {
   const cart = useCart();
@@ -12,11 +12,15 @@ export function BagPage({ rates }: { rates: number[] }) {
   };
   return (
     <>
-      {(cart.ready || cart.lines.length > 0) && <CartList />}
+      {cart.ready || cart.lines.length > 0 ? (
+        <CartList />
+      ) : (
+        <p role="status">Loading bag…</p>
+      )}
       {cart.lines.length > 0 && (
         <>
           {rates.length > 0 && (
-            <dl>
+            <dl className="costs">
               <div>
                 <dt>Estimated delivery</dt>
                 <dd>{range(0)}</dd>
@@ -27,16 +31,19 @@ export function BagPage({ rates }: { rates: number[] }) {
               </div>
             </dl>
           )}
-          <p>Choose your delivery region at checkout to confirm the total.</p>
+          <p className="muted">
+            Choose your delivery region at checkout to confirm the total.
+          </p>
         </>
       )}
       <div className="bag-page-actions">
         {cart.lines.length > 0 && (
-          <Link className="button primary" href="/checkout">
-            Continue to checkout
-          </Link>
+          <BagLink href="/checkout">Continue to checkout</BagLink>
         )}
-        <Link className="button outline" href="/fragrances">
+        <Link
+          className={cart.lines.length ? "button" : "button primary"}
+          href="/fragrances"
+        >
           Continue shopping
         </Link>
       </div>

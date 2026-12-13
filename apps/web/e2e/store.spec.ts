@@ -134,6 +134,60 @@ test("guest discovers a fragrance and completes a multi-size COD order", async (
   expect(slip).toContain("Paid: BDT 0.00");
   expect(slip).toContain("Balance due: BDT ");
 });
+
+test("bag checks shared stock before saving an increase and checkout explains updates", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/perfumes/*/availability", async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), availableMl: 13 },
+    });
+  });
+
+  await page.goto("/fragrances/amber-dusk");
+  await page.getByRole("button", { name: "3 ml", exact: true }).click();
+  await page.getByRole("button", { name: /Add to bag/ }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "5 ml", exact: true }).click();
+  await page.getByRole("button", { name: /Add to bag/ }).click();
+  await page.getByRole("link", { name: "Review bag" }).click();
+
+  const main = page.getByRole("main");
+  const quantity = main.getByRole("textbox", { name: "Quantity" }).last();
+  const checkout = main.getByRole("link", { name: "Continue to checkout" });
+  await quantity.fill("3");
+  await checkout.click();
+  await expect(main.getByRole("status").last()).toContainText(
+    "not enough stock",
+  );
+  await expect(quantity).toHaveValue("1");
+  await expect(page).toHaveURL(/\/cart$/);
+
+  await quantity.fill("2");
+  await checkout.click();
+  await expect(main.getByText(/5 ml × 2/)).toBeVisible();
+  const status = main.getByRole("status");
+  await expect(status).toContainText("Delivery to Dhaka city is ৳70");
+  await main
+    .getByRole("combobox", { name: "Delivery region" })
+    .selectOption({ label: "Outside Dhaka" });
+  await expect(status).toContainText("Delivery to Outside Dhaka is ৳130");
+
+  await main.getByRole("button", { name: "Confirm order" }).click();
+  const name = main.getByRole("textbox", { name: "Full name" });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription("Enter your full name.");
+  await expect(
+    main.getByRole("textbox", { name: "Email" }),
+  ).toHaveAccessibleDescription("Enter a valid email address.");
+  await expect(main.getByRole("checkbox")).toHaveAccessibleDescription(
+    "Please review and accept the policies.",
+  );
+});
+
 test("a dropped order response and edited notes leave one order and one reservation", async ({
   admin,
   page,

@@ -1,15 +1,26 @@
 import Image from "next/image";
 import { CardLink } from "./CardLink";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Product, lowest, money } from "@/lib/shop";
+
+function imageSizes(compact: boolean, spotlight: boolean, lead: boolean) {
+  if (compact) return `(max-width:940px) 84px, ${lead ? "21vw" : "124px"}`;
+  if (spotlight) return "(max-width:680px) 91vw, 42vw";
+  if (lead) return "(max-width:680px) 91vw, 30vw";
+  return "(max-width:940px) 46vw, 30vw";
+}
 
 export function Card({
   p,
   compact = false,
+  spotlight = false,
+  lead = false,
   headingLevel = 2,
 }: {
   p: Product;
   compact?: boolean;
+  spotlight?: boolean;
+  lead?: boolean;
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -19,10 +30,15 @@ export function Card({
     .filter((v) => v.enabled && v.sizeMl <= p.availableMl)
     .map((v) => v.sizeMl)
     .sort((a, b) => a - b);
-  const notes = [p.top, p.heart, p.base].filter(Boolean).join(" · ");
+  const notes = [p.top, p.heart, p.base]
+    .map((note) => note?.split(",")[0].trim())
+    .filter(Boolean)
+    .join(" · ");
   return (
     <CardLink
-      className={compact ? "card card-compact" : "card"}
+      className={
+        compact ? "card card-compact" : spotlight ? "card spotlight" : "card"
+      }
       href={"/fragrances/" + p.slug}
     >
       <div className="card-art">
@@ -31,11 +47,7 @@ export function Card({
             src={pic.path}
             alt={pic.alt}
             fill
-            sizes={
-              compact
-                ? "(max-width:600px) 72px, 100px"
-                : "(max-width:680px) 91vw, (max-width:900px) 46vw, 30vw"
-            }
+            sizes={imageSizes(compact, spotlight, lead)}
           />
         ) : (
           <span>Image coming soon</span>
@@ -60,6 +72,11 @@ export function Card({
             </span>
           )}
         </div>
+        {spotlight && (
+          <span className="text-link">
+            View fragrance <ArrowRight size={17} aria-hidden />
+          </span>
+        )}
       </div>
       {compact && (
         <ArrowUpRight size={18} className="arrival-arrow" aria-hidden />

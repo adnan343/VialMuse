@@ -103,7 +103,7 @@ export function CustomerAccount() {
         ? "Reset password"
         : "Sign in";
   return (
-    <div className="panel">
+    <div className="panel account-access">
       <h2>{title}</h2>
       <p>
         {mode === "reset"
@@ -150,11 +150,12 @@ export function CustomerAccount() {
                 : title}
         </button>
       </form>
-      <div className="size-row">
+      <div className="account-actions">
         {(["signin", "register", "reset"] as const)
           .filter((m) => m !== mode)
           .map((m) => (
             <button
+              className="plain inline-link"
               key={m}
               onClick={() => {
                 select(m);
@@ -270,7 +271,7 @@ function Dashboard({ email }: { email: string }) {
           </button>
         )}
       </section>
-      <Link className="button outline" href="/cart">
+      <Link className="button" href="/cart">
         View saved bag
       </Link>
       {profile && (

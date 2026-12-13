@@ -2,14 +2,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { ArrowUpRight, Minus, Plus } from "lucide-react";
 import { Product, money } from "@/lib/shop";
-import { useCart } from "./Cart";
+import { bagVolume, useCart } from "./Cart";
 import { Button } from "./ui/button";
 export function Gallery({ p }: { p: Product }) {
   const [index, choose] = useState(0);
   const pic = p.images[index];
   return (
-    <div>
+    <div className="gallery">
       {pic ? (
         <>
           <div className="detail-art">
@@ -18,7 +19,7 @@ export function Gallery({ p }: { p: Product }) {
               alt={pic.alt}
               fill
               sizes="(max-width:720px) 95vw, 48vw"
-              priority
+              preload
             />
           </div>
           <div className="thumbs">
@@ -35,7 +36,7 @@ export function Gallery({ p }: { p: Product }) {
           </div>
         </>
       ) : (
-        <p>Image coming soon</p>
+        <p className="detail-art muted">Image coming soon</p>
       )}
     </div>
   );
@@ -47,52 +48,88 @@ export function Purchase({ p }: { p: Product }) {
     ),
     [quantityText, setQuantityText] = useState("1");
   const qty = Number(quantityText);
+  const priceId = useId();
+  const quantityId = useId();
   const quantityStatus = useId();
   const validQuantity = Number.isInteger(qty) && qty >= 1 && qty <= 99;
   const v = p.variants.find((v) => v.sizeMl === size);
-  const remaining =
-    p.availableMl -
-    cart.lines
-      .filter((l) => l.perfumeId === p.id)
-      .reduce((sum, l) => sum + l.quantity * l.sizeMl, 0);
+  const remaining = p.availableMl - bagVolume(cart.lines, p.id);
   const can = !!v && validQuantity && qty * v.sizeMl <= remaining;
   return (
     <section className="purchase">
       <fieldset>
-        <legend>Decant size</legend>
+        <legend className="sr-only">Decant size</legend>
+        <div className="size-heading">
+          <span aria-hidden>Decant size</span>
+          <Link href="/guide#sizes" className="text-link">
+            Size guide <ArrowUpRight size={15} aria-hidden />
+          </Link>
+        </div>
         <div className="size-row">
-          {p.variants.map((v) => (
-            <button
-              disabled={!v.enabled || v.sizeMl > p.availableMl}
-              className={size === v.sizeMl ? "selected" : ""}
-              aria-pressed={size === v.sizeMl}
-              onClick={() => select(v.sizeMl)}
-              key={v.sizeMl}
-            >
-              {v.sizeMl} ml
-            </button>
-          ))}
+          {p.variants.map((v) => {
+            const available = v.enabled && v.sizeMl <= p.availableMl;
+            const priceLabel = `${priceId}-${v.sizeMl}`;
+            return (
+              <button
+                disabled={!available}
+                className={size === v.sizeMl ? "selected" : ""}
+                aria-pressed={size === v.sizeMl}
+                aria-label={`${v.sizeMl} ml`}
+                aria-describedby={available ? priceLabel : undefined}
+                onClick={() => select(v.sizeMl)}
+                key={v.sizeMl}
+              >
+                {v.sizeMl} ml
+                {available && <small id={priceLabel}>{money(v.price)}</small>}
+              </button>
+            );
+          })}
         </div>
       </fieldset>
       <div className="purchase-order">
-        <label>
-          Quantity{" "}
-          <input
-            type="number"
-            min={1}
-            max={99}
-            value={quantityText}
-            aria-invalid={!validQuantity}
-            aria-describedby={quantityStatus}
-            onChange={(e) => setQuantityText(e.target.value)}
-            onBlur={(e) => {
-              if (Number.isInteger(qty) && qty > 0) {
-                e.currentTarget.value = String(qty);
-                setQuantityText(String(qty));
+        <div className="quantity-control">
+          <label htmlFor={quantityId}>Quantity</label>
+          <div className="stepper">
+            <button
+              className="icon"
+              aria-label="Remove one atomizer"
+              disabled={!validQuantity || qty <= 1}
+              onClick={() => setQuantityText(String(qty - 1))}
+            >
+              <Minus size={16} aria-hidden />
+            </button>
+            <input
+              id={quantityId}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={quantityText}
+              aria-invalid={!validQuantity}
+              aria-describedby={quantityStatus}
+              onChange={(e) => setQuantityText(e.target.value)}
+              onBlur={(e) => {
+                if (Number.isInteger(qty) && qty > 0) {
+                  e.currentTarget.value = String(qty);
+                  setQuantityText(String(qty));
+                }
+              }}
+            />
+            <button
+              className="icon"
+              aria-label="Add one atomizer"
+              disabled={
+                !validQuantity ||
+                qty >= 99 ||
+                !v ||
+                (qty + 1) * v.sizeMl > remaining
               }
-            }}
-          />
-        </label>
+              onClick={() => setQuantityText(String(qty + 1))}
+            >
+              <Plus size={16} aria-hidden />
+            </button>
+          </div>
+        </div>
         <Button
           disabled={!can || !cart.ready}
           onClick={() => {
@@ -111,14 +148,15 @@ export function Purchase({ p }: { p: Product }) {
         </Button>
       </div>
       <small>
-        <span id={quantityStatus} role="status">
+        <span id={quantityStatus} role="status" className={can ? "" : "error"}>
           {!validQuantity
             ? "Enter a whole quantity between 1 and 99."
-            : can
-              ? "Supplied in a decant atomizer."
-              : "Insufficient available stock for this selection and your bag."}
-        </span>{" "}
-        <Link href="/guide#sizes">Size guide</Link>
+            : !v
+              ? "This fragrance is currently out of stock."
+              : can
+                ? "Supplied in a decant atomizer."
+                : "Insufficient available stock for this selection and your bag."}
+        </span>
       </small>
     </section>
   );

@@ -1,12 +1,14 @@
 # Storefront artwork
 
-The homepage hero uses a generated editorial still life of cut bergamot, citrus peel and a glass prism. The decant guide feature uses an illustration of glass atomizers. The catalog uses four generated fragrance-note studies, each bearing the visible label “Demo illustration.” The owner should upload their own product photography and descriptive alternative text for live listings. Each study illustrates a scent association and makes no claim about a perfume's composition, packaging or provenance.
+The homepage hero uses a panoramic adaptation of the travel atomizer illustration. The guide feature uses the bergamot still life. The collection links use decorative crops of the botanical studies with extended paper backgrounds. These are illustrations of scent families, not product photography. The demo catalog still uses the original square studies with the visible label “Demo illustration.” The owner should upload their own product photography and descriptive alternative text for live listings.
 
 ## Files and alternative text
 
 | Public path | Dimensions | Suggested alternative text |
 | --- | --- | --- |
-| `/art/bergamot-light.webp` | 1983 × 793 | A cut bergamot and curled peel beside a glass prism in amber light. Decorative in the homepage hero. |
+| `/art/study-wide.webp` | 2500 × 1024 | Two amber perfume decants in glass atomizers on sunlit stone. |
+| `/art/amber.webp`, `/art/floral.webp`, `/art/citrus.webp` | 1210 × 572 | Decorative illustrations for the Middle Eastern, Designer and Niche links, respectively. |
+| `/art/bergamot-light.webp` | 1983 × 793 | A cut bergamot and curled peel beside a glass prism in amber light. Decorative in the guide feature. |
 | `/art/decant-study.webp` | 1536 × 1024 | Editorial illustration of two amber-filled travel atomizers beside a bergamot branch in afternoon light. |
 | `/art/demo-amber.webp` | 768 × 768 | Demo illustration of amber resin and a dried leaf on terracotta paper. |
 | `/art/demo-citrus.webp` | 768 × 768 | Demo illustration of cut bergamot, curling peel and white blossoms. |

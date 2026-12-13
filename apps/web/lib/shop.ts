@@ -98,6 +98,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 export const categories = ["Middle Eastern", "Designer", "Niche"];
+export const collectionUrl = (category: string) =>
+  "/fragrances?category=" + encodeURIComponent(category);
 export const message = (error: unknown) =>
   error instanceof Error
     ? error.message

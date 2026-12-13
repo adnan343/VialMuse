@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Banknote, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -9,7 +10,11 @@ import { api, ApiError, Settings, message, money } from "@/lib/shop";
 import { DeliveryProfile } from "@/lib/account";
 import { useCart } from "./Cart";
 const schema = z.object({
-  name: z.string().trim().min(1).max(50),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Enter your full name.")
+    .max(50, "Use 50 characters or fewer for your full name."),
   phone: z
     .string()
     .refine(
@@ -17,11 +22,25 @@ const schema = z.object({
       "Enter a Bangladesh mobile number.",
     ),
   email: z.string().trim().pipe(z.email("Enter a valid email address.")),
-  address: z.string().trim().min(1).max(50),
-  city: z.string().min(1).max(50),
-  area: z.string().min(1).max(50),
-  postcode: z.string().max(12),
-  notes: z.string().max(600),
+  address: z
+    .string()
+    .trim()
+    .min(1, "Enter your street address.")
+    .max(50, "Use 50 characters or fewer for your street address."),
+  city: z
+    .string()
+    .trim()
+    .min(1, "Enter your city or district.")
+    .max(50, "Use 50 characters or fewer for your city or district."),
+  area: z
+    .string()
+    .trim()
+    .min(1, "Enter your area.")
+    .max(50, "Use 50 characters or fewer for your area."),
+  postcode: z
+    .string()
+    .max(12, "Use 12 characters or fewer for your postal code."),
+  notes: z.string().max(600, "Use 600 characters or fewer for delivery notes."),
   accepted: z
     .boolean()
     .refine(Boolean, "Please review and accept the policies."),
@@ -30,6 +49,7 @@ type Quote = {
   subtotal: number;
   shipping: number;
   total: number;
+  region: string;
   signature: string;
   lines: {
     perfumeId: number;
@@ -164,14 +184,19 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
   if (!c.ready) return <p>Loading bag…</p>;
   if (!c.lines.length)
     return (
-      <p>
-        Your bag is empty. <Link href="/fragrances">Shop fragrances</Link>
-      </p>
+      <div className="empty-state">
+        <ShoppingBag size={38} strokeWidth={1.3} aria-hidden />
+        <p>Your bag is empty.</p>
+        <Link className="button primary" href="/fragrances">
+          Shop fragrances
+        </Link>
+      </div>
     );
   if (!zones.length) return <p>Delivery is currently unavailable.</p>;
   return (
     <form
       className="columns checkout-form"
+      noValidate
       onSubmit={handleSubmit(async (values) => {
         if (!quote) return;
         const pending = savedKey();
@@ -215,7 +240,7 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
         }
       })}
     >
-      <div className="panel form">
+      <div className="form delivery-form">
         <h2>Delivery details</h2>
         {c.session.id === null ? (
           <p>
@@ -231,34 +256,61 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
             your next order.
           </p>
         )}
-        {(
-          [
-            ["name", "Full name", "name"],
-            ["phone", "Mobile number", "tel"],
-            ["email", "Email", "email"],
-            ["address", "Street address", "street-address"],
-            ["area", "Area", "address-level3"],
-            ["city", "City or district", "address-level2"],
-            ["postcode", "Postal code", "postal-code"],
-            ["notes", "Delivery notes", "off"],
-          ] as const
-        ).map(([k, l, a]) => (
-          <label key={k}>
-            {l}
-            {["notes", "postcode"].includes(k) ? " (optional)" : ""}
-            <input
-              {...register(k)}
-              required={k === "email"}
-              autoComplete={a}
-              type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
-              aria-invalid={!!errors[k]}
-            />
-            {errors[k] && <small className="error">{errors[k]?.message}</small>}
-          </label>
-        ))}
+        <div className="delivery-fields">
+          {(
+            [
+              ["name", "Full name", "name"],
+              ["phone", "Mobile number", "tel"],
+              ["email", "Email", "email"],
+              ["address", "Street address", "street-address"],
+              ["area", "Area", "address-level3"],
+              ["city", "City or district", "address-level2"],
+              ["postcode", "Postal code", "postal-code"],
+              ["notes", "Delivery notes", "off"],
+            ] as const
+          ).map(([k, label, autocomplete]) => {
+            const optional = k === "notes" || k === "postcode";
+            const fieldError = errors[k]?.message;
+            const errorId = `checkout-${k}-error`;
+            return (
+              <div
+                key={k}
+                className={
+                  k === "name" || k === "phone" || k === "area" || k === "city"
+                    ? "half"
+                    : undefined
+                }
+              >
+                <label>
+                  {label}
+                  {optional ? " (optional)" : ""}
+                  <input
+                    {...register(k)}
+                    required={!optional}
+                    autoComplete={autocomplete}
+                    type={
+                      k === "email" ? "email" : k === "phone" ? "tel" : "text"
+                    }
+                    aria-invalid={!!fieldError}
+                    aria-describedby={fieldError ? errorId : undefined}
+                  />
+                </label>
+                {fieldError && (
+                  <small id={errorId} className="error">
+                    {fieldError}
+                  </small>
+                )}
+              </div>
+            );
+          })}
+        </div>
         <label>
           Delivery region
-          <select value={zone} onChange={(e) => setZone(+e.target.value)}>
+          <select
+            name="region"
+            value={zone}
+            onChange={(e) => setZone(+e.target.value)}
+          >
             {zones.map((z) => (
               <option value={z.id} key={z.id}>
                 {z.name}
@@ -270,25 +322,33 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
           Enter Dhaka city for delivery within the city. For delivery elsewhere,
           enter the destination city or district and choose the matching region.
         </p>
-        <p>Payment by cash on delivery.</p>
       </div>
-      <section className="panel">
-        <h2>Review your order</h2>
+      <section className="panel order-review">
+        <div className="section-head">
+          <h2>Review your order</h2>
+          <Link href="/cart">Edit bag</Link>
+        </div>
+        <p role="status" className="sr-only">
+          {quote &&
+            `Delivery to ${quote.region} is ${money(quote.shipping)}. Order total is ${money(quote.total)}.`}
+        </p>
         {quote ? (
           <>
             {quote.lines.map((l) => (
-              <p key={l.perfumeId + "-" + l.sizeMl}>
-                {l.name} · {l.sizeMl} ml × {l.quantity}{" "}
+              <p className="quote-line" key={l.perfumeId + "-" + l.sizeMl}>
+                <span>
+                  {l.name} · {l.sizeMl} ml × {l.quantity}
+                  {c.lines.some(
+                    (x) =>
+                      x.perfumeId === l.perfumeId &&
+                      x.sizeMl === l.sizeMl &&
+                      x.price !== l.unitPrice,
+                  ) && <small> · Updated price</small>}
+                </span>
                 <b>{money(l.unitPrice * l.quantity)}</b>
-                {c.lines.some(
-                  (x) =>
-                    x.perfumeId === l.perfumeId &&
-                    x.sizeMl === l.sizeMl &&
-                    x.price !== l.unitPrice,
-                ) && <small> · Updated price</small>}
               </p>
             ))}
-            <dl>
+            <dl className="costs">
               {[
                 ["Subtotal", quote.subtotal],
                 ["Delivery", quote.shipping],
@@ -304,15 +364,29 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
         ) : (
           <p>Waiting for a current quote.</p>
         )}
-        <Link href="/cart">Edit bag</Link>
-        <p>{settings.store.shippingPolicy}</p>
-        <p>{settings.store.returnPolicy}</p>
-        <label>
-          <input type="checkbox" {...register("accepted")} /> I accept the
-          delivery and return policies.
+        <p className="payment-method">
+          <Banknote size={21} aria-hidden /> Payment by cash on delivery.
+        </p>
+        <div className="policies">
+          <p>{settings.store.shippingPolicy}</p>
+          <p>{settings.store.returnPolicy}</p>
+        </div>
+        <label className="accept-policies">
+          <input
+            type="checkbox"
+            required
+            {...register("accepted")}
+            aria-invalid={!!errors.accepted}
+            aria-describedby={
+              errors.accepted ? "checkout-accepted-error" : undefined
+            }
+          />{" "}
+          I accept the delivery and return policies.
         </label>
         {errors.accepted && (
-          <small className="error">{errors.accepted.message}</small>
+          <small id="checkout-accepted-error" className="error">
+            {errors.accepted.message}
+          </small>
         )}
         {error && (
           <p role="alert" className="error">

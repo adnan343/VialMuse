@@ -1,5 +1,5 @@
 "use client";
-import { Moon, Sun, SunMoon } from "lucide-react";
+import { ChevronDown, Moon, Sun, SunMoon } from "lucide-react";
 import { useState } from "react";
 import { parseTheme, themeCookie, type Theme } from "@/lib/theme";
 
@@ -17,17 +17,18 @@ export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
   }
 
   return (
-    <label className="icon theme-picker" title="Color theme">
-      <Icon size={19} aria-hidden />
+    <label className="theme-picker" title="Color theme">
+      <Icon size={17} aria-hidden />
       <span className="sr-only">Color theme</span>
       <select
         value={theme}
         onChange={(event) => changeTheme(event.target.value)}
       >
-        <option value="system">Use device theme</option>
+        <option value="system">System</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>
       </select>
+      <ChevronDown size={14} aria-hidden />
     </label>
   );
 }

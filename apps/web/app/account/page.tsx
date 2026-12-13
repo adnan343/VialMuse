@@ -5,7 +5,7 @@ export const metadata = {
 };
 export default function AccountPage() {
   return (
-    <main id="main" className="wrap narrow section">
+    <main id="main" className="wrap narrow section account-page">
       <h1>My account</h1>
       <CustomerAccount />
     </main>
