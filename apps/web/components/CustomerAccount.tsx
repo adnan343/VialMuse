@@ -127,14 +127,15 @@ export function CustomerAccount({
       {mode === "signin" && googleUrl && (
         <div className="account-google">
           {/* The provider redirect needs a full browser navigation. */}
-          <a href={googleUrl}>
+          <a className="button account-google-button" href={googleUrl}>
             <Image
-              src="/google-signin.png"
-              width={198}
-              height={44}
-              alt="Sign in with Google"
+              src="/google-signin/g.png"
+              width={19}
+              height={19}
+              alt=""
               unoptimized
             />
+            Sign in with Google
           </a>
           <span>or sign in with email</span>
         </div>

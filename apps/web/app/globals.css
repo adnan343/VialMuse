@@ -30,6 +30,9 @@
   --success: #365234;
   --backdrop: #221b1375;
   --chart-orders: #536e54;
+  --google-fill: #fff;
+  --google-text: #1f1f1f;
+  --google-border: #747775;
   --display: "Instrument Serif", Georgia, "Times New Roman", serif;
   --gutter: clamp(1.25rem, 5.6vw, 7rem);
   --spacing-section: clamp(2.75rem, 4.2vw, 4.75rem);
@@ -55,6 +58,9 @@
     --success: #b8d4ac;
     --backdrop: #090705ad;
     --chart-orders: #a3c19c;
+    --google-fill: #131314;
+    --google-text: #e3e3e3;
+    --google-border: #8e918f;
   }
   font:
     16px/1.55 "Geist Variable",

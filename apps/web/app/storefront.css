@@ -1024,14 +1024,33 @@ p.detail-art {
 .account-access .account-google-error {
   color: var(--error);
 }
+@font-face {
+  font-family: "Google Sans";
+  src: url("/google-signin/google-sans-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 .account-google {
   display: grid;
-  justify-items: center;
   gap: 1rem;
 }
-.account-google a {
-  display: inline-block;
-  border-radius: var(--radius);
+.account-google-button {
+  min-height: 52px;
+  gap: 0.65rem;
+  background: var(--google-fill);
+  color: var(--google-text);
+  border-color: var(--google-border);
+  font:
+    500 0.875rem/1.25rem "Google Sans",
+    Arial,
+    sans-serif;
+}
+.account-google-button:hover {
+  background: color-mix(in srgb, var(--google-fill), var(--google-text) 5%);
+}
+.account-google-button img {
+  flex: none;
+  object-fit: contain;
 }
 .account-google span {
   display: flex;
