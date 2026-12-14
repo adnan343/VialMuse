@@ -1,0 +1,507 @@
+:root {
+  --motion-quick: 160ms;
+  --motion-panel: 240ms;
+  --motion-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --motion-pop: cubic-bezier(0.22, 0.85, 0.35, 1.22);
+}
+
+.number-pop,
+.text-swap {
+  display: inline-block;
+}
+.catalogue-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-link span {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px
+    no-repeat;
+  transition: background-size var(--motion-panel) var(--motion-ease);
+}
+.guide-link:is(:hover, :focus-visible) span {
+  background-size: 100% 1px;
+}
+
+#collections-menu {
+  transform-origin: top left;
+  transition:
+    clip-path var(--motion-panel) var(--motion-ease),
+    opacity var(--motion-quick) ease,
+    transform var(--motion-panel) var(--motion-ease),
+    visibility var(--motion-panel);
+  clip-path: inset(-1px -40px -40px round var(--radius));
+}
+#collections-menu[inert] {
+  visibility: hidden;
+  clip-path: inset(0 25% 100% 5% round 1rem);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+.collection-menu button svg {
+  transition: transform var(--motion-panel) var(--motion-ease);
+}
+
+.search {
+  --search-indent: 2.75rem;
+}
+.search input:not([type="checkbox"]) {
+  padding-inline: var(--search-indent) 3rem;
+}
+.search-clear {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+}
+.search-dissolve {
+  display: none;
+}
+@media (max-width: 370px) {
+  .search {
+    --search-indent: 2.25rem;
+  }
+}
+
+.draw-checkbox {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.accept-policies .draw-checkbox {
+  margin-top: 0.22rem;
+}
+.draw-checkbox input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.draw-checkbox svg {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--paper);
+  pointer-events: none;
+  transition:
+    background-color var(--motion-quick),
+    border-color var(--motion-quick);
+}
+.draw-checkbox path {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.draw-checkbox input:checked + svg {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.draw-checkbox input:checked + svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--motion-panel) var(--motion-ease);
+}
+.draw-checkbox input:focus-visible + svg {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.draw-checkbox input[aria-invalid="true"] + svg {
+  border-color: var(--error);
+}
+@media (forced-colors: active) {
+  .draw-checkbox input[type="checkbox"] {
+    opacity: 1;
+  }
+  .draw-checkbox svg {
+    display: none;
+  }
+}
+
+.product-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fragrance-like {
+  flex: none;
+  border: 1px solid var(--line);
+}
+.fragrance-like[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.fragrance-like[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.stepper-add {
+  position: relative;
+  isolation: isolate;
+}
+.stepper-add-bg {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--surface);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.55);
+  z-index: -1;
+  transition:
+    transform var(--motion-panel) var(--motion-pop),
+    opacity var(--motion-quick);
+}
+.stepper-add-bg::after {
+  content: "";
+  position: absolute;
+  inset: 38% -14% auto auto;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 45% 55% 55% 45%;
+  background: inherit;
+  transform: scale(0.45);
+  transform-origin: left center;
+  transition: transform var(--motion-panel) var(--motion-pop);
+}
+.stepper-add:enabled:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: transparent;
+}
+.stepper-add:enabled:is(:hover, :focus-visible, :active) .stepper-add-bg {
+  opacity: 1;
+  transform: translate(-58%, -50%) scale(1);
+}
+.stepper-add:enabled:is(:hover, :focus-visible, :active)
+  .stepper-add-bg::after {
+  transform: scale(1.15) translate(8%, -16%);
+}
+
+.bag-toast,
+.order-placed {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--success);
+  font-weight: 500;
+}
+.bag-toast {
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+  transition:
+    opacity var(--motion-quick) ease,
+    transform var(--motion-panel) var(--motion-ease),
+    display var(--motion-panel) allow-discrete;
+}
+.bag-toast[inert] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-5px) scale(0.98);
+}
+@starting-style {
+  .bag-toast:not([inert]) {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.98);
+  }
+}
+.bag-toast-message {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.bag-toast :is(button, svg) {
+  flex: none;
+}
+.order-placed {
+  min-height: 3.5rem;
+  justify-content: center;
+  overflow: hidden;
+}
+.order-placed-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.confetti-piece {
+  display: none;
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: 1rem;
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.skeleton-title {
+  width: min(19rem, 72%);
+  height: 2.65rem;
+}
+.skeleton-line {
+  width: min(28rem, 85%);
+  height: 0.9rem;
+  background: var(--line);
+}
+.skeleton-preview {
+  height: clamp(12rem, 23vw, 23rem);
+}
+.order-review .reveal-content {
+  display: grid;
+  gap: 1rem;
+}
+.order-review .quote-line {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title-line {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.14em;
+    vertical-align: bottom;
+    max-width: 100%;
+  }
+  .hero-title-line > * {
+    display: inline-block;
+    animation: title-reveal 600ms var(--motion-ease) backwards;
+  }
+  .hero-title-line:nth-of-type(2) > * {
+    animation-delay: 90ms;
+  }
+  .hero[data-enter] :is(.eyebrow, p, .hero-actions) {
+    animation: content-reveal 470ms var(--motion-ease) backwards;
+  }
+  .hero[data-enter] p {
+    animation-delay: 180ms;
+  }
+  .hero[data-enter] .hero-actions {
+    animation-delay: 240ms;
+  }
+  .hero[data-enter] > img {
+    animation: hero-settle 900ms var(--motion-ease) backwards;
+  }
+  @supports (background-clip: text) {
+    @media (forced-colors: none) {
+      .hero-title-line > em {
+        background: linear-gradient(
+            105deg,
+            var(--accent) 38%,
+            #a86935 48%,
+            var(--accent) 59%
+          )
+          100% 50% / 235% 100%;
+        background-clip: text;
+        color: transparent;
+        animation:
+          title-reveal 600ms 90ms var(--motion-ease) backwards,
+          text-shimmer 1.15s 580ms ease-out both;
+      }
+    }
+  }
+
+  .number-pop,
+  .fragrance-like[aria-pressed="true"] svg {
+    animation: pop-in 240ms var(--motion-pop) backwards;
+  }
+  .text-swap,
+  .reveal-content,
+  .detail-art img {
+    animation: content-reveal var(--motion-panel) var(--motion-ease) backwards;
+  }
+  .icon-swap {
+    animation: icon-swap var(--motion-panel) var(--motion-ease) backwards;
+  }
+  .shake-error,
+  .delivery-fields small.error,
+  #checkout-accepted-error {
+    animation: error-shake 270ms var(--motion-ease);
+  }
+  .draw-check path {
+    stroke-dasharray: 24;
+    animation: draw-check 320ms 70ms var(--motion-ease) backwards;
+  }
+
+  .search-dissolve {
+    position: absolute;
+    display: block;
+    inset-inline: var(--search-indent) 3rem;
+    top: 50%;
+    translate: 0 -50%;
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    animation: dissolve 220ms ease-out forwards;
+  }
+  .search:has(.search-dissolve) input::placeholder {
+    animation: content-reveal 140ms 130ms ease both;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--accent) 18%, var(--paper)),
+      transparent 68%
+    );
+    animation: skeleton-shimmer 1.45s var(--motion-ease) 3 backwards;
+  }
+
+  .confetti-piece {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4px;
+    height: 8px;
+    border-radius: 1px;
+    background: var(--accent);
+    pointer-events: none;
+    animation: confetti-burst 720ms var(--motion-ease) both;
+  }
+  .confetti-piece:nth-child(3n) {
+    background: var(--success);
+    height: 5px;
+    border-radius: 50%;
+  }
+  .confetti-piece:nth-child(3n + 1) {
+    background: var(--focus);
+    height: 6px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .collection-index a {
+      transition: transform 270ms var(--motion-ease);
+    }
+    .collection-index a:hover {
+      transform: perspective(900px) translateY(-2px) rotateX(3deg)
+        rotateY(-3deg);
+    }
+    .card:not(.card-compact) .card-art {
+      box-shadow:
+        0 0 0 -1px var(--paper),
+        0 0 0 -1px var(--line),
+        0 0 0 -2px var(--paper),
+        0 0 0 -2px var(--line);
+      transition: box-shadow var(--motion-panel) var(--motion-ease);
+    }
+    .card:not(.card-compact):hover .card-art {
+      box-shadow:
+        3px 4px 0 -1px var(--paper),
+        4px 5px 0 -1px var(--line),
+        6px 8px 0 -2px var(--paper),
+        7px 9px 0 -2px var(--line);
+    }
+    .guide-link:is(:hover, :focus-visible) svg,
+    .text-link:hover svg {
+      transform: translateX(5px);
+    }
+  }
+}
+
+@keyframes title-reveal {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes hero-settle {
+  from {
+    scale: 1.035;
+  }
+}
+@keyframes text-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0% 50%;
+  }
+}
+@keyframes content-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0.6;
+    scale: 0.75;
+  }
+}
+@keyframes icon-swap {
+  from {
+    opacity: 0;
+    transform: rotate(-25deg) scale(0.8);
+  }
+}
+@keyframes error-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  55% {
+    transform: translateX(3px);
+  }
+  80% {
+    transform: translateX(-1px);
+  }
+}
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dissolve {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-3px);
+  }
+}
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-105%) scaleX(0.65) skewX(-12deg);
+  }
+  to {
+    transform: translateX(105%) scaleX(0.9) skewX(-12deg);
+  }
+}
+@keyframes confetti-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  18% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--confetti-x), var(--confetti-y))
+      rotate(var(--confetti-rotation));
+  }
+}

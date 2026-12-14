@@ -18,7 +18,7 @@ export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
 
   return (
     <label className="theme-picker" title="Color theme">
-      <Icon size={17} aria-hidden />
+      <Icon key={theme} className="icon-swap" size={17} aria-hidden />
       <span className="sr-only">Color theme</span>
       <select
         value={theme}

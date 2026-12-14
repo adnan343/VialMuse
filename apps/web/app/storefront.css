@@ -305,17 +305,6 @@ footer {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.45rem;
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-enter] .hero-copy {
-    animation: rise 0.52s ease-out both;
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
-}
 .collections .text-link {
   white-space: nowrap;
   gap: 0.25em;
@@ -577,7 +566,7 @@ p.detail-art {
   flex: 1 1 18rem;
   position: relative;
 }
-.search svg {
+.search-icon {
   position: absolute;
   left: 0.9rem;
   pointer-events: none;
@@ -1281,7 +1270,7 @@ p.detail-art {
   .filter-select svg {
     right: 0.35rem;
   }
-  .search svg {
+  .search-icon {
     left: 0.55rem;
   }
   .search input:not([type="checkbox"]) {

@@ -3,6 +3,7 @@ import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
 import "./storefront.css";
+import "./motion.css";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { parseTheme, themeCookie } from "@/lib/theme";

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import { ArrowRight, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, Check, ShoppingBag, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, message, money } from "@/lib/shop";
 export type CartLine = {
@@ -100,8 +100,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       lines: [],
     }),
     [ready, setReady] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [added, setAdded] = useState<{ line: CartLine; visible: boolean } | null>(
+      null,
+    );
   const drawer = useRef<HTMLDialogElement>(null),
+    closeBag = useRef<HTMLButtonElement>(null),
     current = useRef(bag),
     queue = useRef(Promise.resolve()),
     pendingEdit = useRef<Promise<boolean> | null>(null);
@@ -183,7 +187,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const { session, version, lines } = current.current;
       const next = transform(lines);
       const updated = next.find(matches);
-      if (updated && updated.quantity > (lines.find(matches)?.quantity ?? 0)) {
+      const previousQuantity = lines.find(matches)?.quantity ?? 0;
+      if (updated && updated.quantity > previousQuantity) {
         unavailable = await stockProblem(updated, next);
         if (unavailable) return;
       }
@@ -202,7 +207,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         publish({ session, version: remote.cartVersion, lines: remote.lines });
       }
       saved = true;
-      if (open && !drawer.current?.open) drawer.current?.showModal();
+      if (open) {
+        if (updated && updated.quantity > previousQuantity)
+          setAdded({ line: updated, visible: true });
+        if (!drawer.current?.open) drawer.current?.showModal();
+      }
     });
     return { saved, unavailable };
   }
@@ -269,7 +278,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {error && (
-        <div className="wrap error" role="alert">
+        <div className="wrap error shake-error" role="alert">
           {error} <button onClick={() => void refresh()}>Refresh bag</button>
         </div>
       )}
@@ -278,15 +287,40 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         ref={drawer}
         className="drawer bag-drawer"
         aria-labelledby="bag-title"
+        onClose={() => setAdded(null)}
       >
         <div className="section-head">
           <h2 id="bag-title">Your bag</h2>
           <button
+            ref={closeBag}
             className="icon"
             aria-label="Close"
             onClick={() => drawer.current?.close()}
           >
             <X aria-hidden />
+          </button>
+        </div>
+        <div className="bag-toast" inert={!added?.visible}>
+          <div role="status" className="bag-toast-message">
+            {added && (
+              <>
+                <Check className="draw-check" size={21} aria-hidden />
+                <span>
+                  Added {added.line.name} · {added.line.sizeMl} ml to your bag.
+                </span>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Dismiss bag confirmation"
+            onClick={() => {
+              closeBag.current?.focus();
+              setAdded((notice) => notice && { ...notice, visible: false });
+            }}
+          >
+            <X size={17} aria-hidden />
           </button>
         </div>
         {error && (

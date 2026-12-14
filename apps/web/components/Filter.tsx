@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useEffect, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { categories } from "@/lib/shop";
+import { Checkbox } from "./ui/checkbox";
 export function Filter({
   values,
   brands,
@@ -12,6 +13,7 @@ export function Filter({
 }) {
   const router = useRouter(),
     [draft, setDraft] = useState(values),
+    [clearedSearch, setClearedSearch] = useState(""),
     current = useRef(values),
     requested = useRef(new Set<string>()),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,17 +83,43 @@ export function Filter({
   };
   return (
     <div className="filters">
-      <label className="search">
-        <Search size={19} aria-hidden />
+      <div className="search">
+        <Search className="search-icon" size={19} aria-hidden />
         <input
           ref={search}
           name="search"
           aria-label="Search by fragrance, brand or note"
           placeholder="Fragrance, brand or note…"
           value={draft.search || ""}
-          onChange={(e) => apply("search", e.target.value, true)}
+          onChange={(e) => {
+            setClearedSearch("");
+            apply("search", e.target.value, true);
+          }}
         />
-      </label>
+        {clearedSearch && !draft.search && (
+          <span
+            className="search-dissolve"
+            aria-hidden="true"
+            onAnimationEnd={() => setClearedSearch("")}
+          >
+            {clearedSearch}
+          </span>
+        )}
+        {draft.search && (
+          <button
+            type="button"
+            className="icon search-clear"
+            aria-label="Clear search"
+            onClick={() => {
+              setClearedSearch(draft.search);
+              apply("search", "");
+              search.current?.focus();
+            }}
+          >
+            <X size={17} aria-hidden />
+          </button>
+        )}
+      </div>
       {selects.map(({ key, label, options }) => (
         <label key={key} className="filter-select">
           <span className="sr-only">{key}</span>
@@ -111,8 +139,7 @@ export function Filter({
         </label>
       ))}
       <label className="stock-filter">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={draft.available === "true"}
           onChange={(e) => apply("available", e.target.checked ? "true" : "")}
         />{" "}

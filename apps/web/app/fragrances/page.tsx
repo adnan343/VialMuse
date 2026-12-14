@@ -39,7 +39,10 @@ export default async function Catalog({
       <div className="catalogue-heading">
         <h1>{title}</h1>
         <p className="catalogue-count" role="status">
-          {data.total} {data.total === 1 ? "fragrance" : "fragrances"}
+          <span className="number-pop" key={data.total}>
+            {data.total}
+          </span>{" "}
+          {data.total === 1 ? "fragrance" : "fragrances"}
         </p>
       </div>
       <Filter values={values} brands={brands} />
@@ -48,7 +51,7 @@ export default async function Catalog({
           Clear filters
         </Link>
       )}
-      <div className="product-grid">
+      <div className="product-grid reveal-content">
         {data.items.map((p) => (
           <Card p={p} key={p.id} spotlight={data.total === 1} />
         ))}

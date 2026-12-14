@@ -39,9 +39,13 @@ export default async function Home() {
         <div className="wrap hero-copy">
           <span className="eyebrow">Fine fragrance decants</span>
           <h1 id="hero-title">
-            Perfume,
+            <span className="hero-title-line">
+              <span>Perfume,</span>
+            </span>
             <br />
-            <em>by the milliliter.</em>
+            <span className="hero-title-line">
+              <em>by the milliliter.</em>
+            </span>
           </h1>
           <p>
             Try a scent on your skin before buying a full bottle. We deliver
@@ -137,8 +141,9 @@ export default async function Home() {
             often, compare the larger sizes in our guide.
           </p>
           <Button asChild>
-            <Link href="/guide">
-              Read the decant guide <ArrowRight size={17} aria-hidden />
+            <Link className="guide-link" href="/guide">
+              <span>Read the decant guide</span>
+              <ArrowRight size={17} aria-hidden />
             </Link>
           </Button>
         </div>

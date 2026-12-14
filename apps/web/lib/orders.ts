@@ -1,3 +1,5 @@
+export const recentOrderKey = "fs.placed";
+
 export type Order = {
   reference: string;
   accountOrder: boolean;

@@ -13,13 +13,14 @@ export function Gallery({ p }: { p: Product }) {
     <div className="gallery">
       {pic ? (
         <>
-          <div className="detail-art">
+          <div className="detail-art" key={pic.id}>
             <Image
               src={pic.path}
               alt={pic.alt}
               fill
               sizes="(max-width:720px) 95vw, 48vw"
-              preload
+              preload={index === 0}
+              loading={index === 0 ? undefined : "eager"}
             />
           </div>
           <div className="thumbs">
@@ -116,7 +117,7 @@ export function Purchase({ p }: { p: Product }) {
               }}
             />
             <button
-              className="icon"
+              className="icon stepper-add"
               aria-label="Add one atomizer"
               disabled={
                 !validQuantity ||
@@ -126,6 +127,7 @@ export function Purchase({ p }: { p: Product }) {
               }
               onClick={() => setQuantityText(String(qty + 1))}
             >
+              <span className="stepper-add-bg" aria-hidden="true" />
               <Plus size={16} aria-hidden />
             </button>
           </div>

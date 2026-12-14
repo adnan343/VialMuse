@@ -8,7 +8,9 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { api, ApiError, Settings, message, money } from "@/lib/shop";
 import { DeliveryProfile } from "@/lib/account";
+import { recentOrderKey } from "@/lib/orders";
 import { useCart } from "./Cart";
+import { Checkbox } from "./ui/checkbox";
 const schema = z.object({
   name: z
     .string()
@@ -109,6 +111,7 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
       if (savedKey() !== key) return;
       if (receipt.token)
         sessionStorage.setItem("fs.order." + receipt.reference, receipt.token);
+      sessionStorage.setItem(recentOrderKey, receipt.reference);
       sessionStorage.removeItem(attemptKey);
       clearCart();
       router.replace("/orders/" + receipt.reference);
@@ -333,7 +336,7 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
             `Delivery to ${quote.region} is ${money(quote.shipping)}. Order total is ${money(quote.total)}.`}
         </p>
         {quote ? (
-          <>
+          <div className="reveal-content">
             {quote.lines.map((l) => (
               <p className="quote-line" key={l.perfumeId + "-" + l.sizeMl}>
                 <span>
@@ -360,9 +363,16 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
                 </div>
               ))}
             </dl>
-          </>
+          </div>
         ) : (
-          <p>Waiting for a current quote.</p>
+          <div>
+            <p role="status">
+              {error ? "Quote unavailable." : "Updating your quote…"}
+            </p>
+            {!error && (
+              <div className="skeleton skeleton-line" aria-hidden="true" />
+            )}
+          </div>
         )}
         <p className="payment-method">
           <Banknote size={21} aria-hidden /> Payment by cash on delivery.
@@ -372,8 +382,7 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
           <p>{settings.store.returnPolicy}</p>
         </div>
         <label className="accept-policies">
-          <input
-            type="checkbox"
+          <Checkbox
             required
             {...register("accepted")}
             aria-invalid={!!errors.accepted}
@@ -389,7 +398,7 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
           </small>
         )}
         {error && (
-          <p role="alert" className="error">
+          <p role="alert" className="error shake-error">
             {error}{" "}
             <button
               type="button"
@@ -412,7 +421,9 @@ function CheckoutDetails({ settings }: { settings: Settings }) {
           </p>
         )}
         <button className="primary" disabled={!quote || isSubmitting}>
-          {isSubmitting ? "Submitting…" : "Confirm order"}
+          <span className="text-swap" key={String(isSubmitting)}>
+            {isSubmitting ? "Submitting…" : "Confirm order"}
+          </span>
         </button>
       </section>
     </form>

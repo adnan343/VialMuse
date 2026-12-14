@@ -9,6 +9,7 @@ import {
 } from "@/lib/shop";
 import { Gallery, Purchase } from "@/components/Purchase";
 import { Card } from "@/components/Card";
+import { FragranceLike } from "@/components/FragranceLike";
 import Link from "next/link";
 async function get(slug: string) {
   try {
@@ -67,7 +68,10 @@ export default async function Detail({ params }: Props) {
         <Gallery p={p} />
         <div className="detail-copy">
           <p className="eyebrow">{p.brand}</p>
-          <h1>{p.name}</h1>
+          <div className="product-heading">
+            <h1>{p.name}</h1>
+            <FragranceLike id={p.id} key={p.id} />
+          </div>
           <p className="muted">
             {[p.concentration, p.category].filter(Boolean).join(" · ")}
           </p>

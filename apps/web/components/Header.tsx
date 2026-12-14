@@ -120,7 +120,7 @@ export function Header({ name, logo }: { name: string; logo: string }) {
             >
               Collections <ChevronDown size={15} aria-hidden />
             </button>
-            <div id="collections-menu" hidden={!expanded}>
+            <div id="collections-menu" inert={!expanded}>
               {collections}
             </div>
           </div>
@@ -143,8 +143,18 @@ export function Header({ name, logo }: { name: string; logo: string }) {
             onClick={cart.show}
           >
             <ShoppingBag size={21} aria-hidden />
-            <span>Bag ({cart.count})</span>
-            {cart.count > 0 && <sup aria-hidden>{cart.count}</sup>}
+            <span>
+              Bag (
+              <span className="number-pop" key={cart.count}>
+                {cart.count}
+              </span>
+              )
+            </span>
+            {cart.count > 0 && (
+              <sup className="number-pop" key={cart.count} aria-hidden>
+                {cart.count}
+              </sup>
+            )}
           </button>
         </div>
       </div>
@@ -162,7 +172,7 @@ export function Header({ name, logo }: { name: string; logo: string }) {
             aria-label="Close navigation"
             onClick={closeMenus}
           >
-            <X aria-hidden />
+            <X className={open ? "icon-swap" : undefined} aria-hidden />
           </button>
         </div>
         <nav aria-label="Mobile">

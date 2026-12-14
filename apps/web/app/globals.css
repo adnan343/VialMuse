@@ -467,12 +467,6 @@ td {
 main[aria-busy="true"] {
   min-height: 100svh;
 }
-.skeleton {
-  height: 14rem;
-  border-radius: 6px;
-  background: var(--line);
-}
-
 @media (max-width: 600px) {
   .panel h2,
   .line b {
